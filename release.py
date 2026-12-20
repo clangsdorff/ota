@@ -55,13 +55,96 @@ def entry(path, tag, version, rtype, m=None):
     }
 
 
+def pixelos_entry(path, tag, version, m):
+    name = os.path.basename(path)
+    props = m.get("ota-property-files", "").strip()
+    if "metadata.pb:" not in props:
+        raise SystemExit(f"incremental zip missing metadata.pb in ota-property-files: {props!r}")
+    pre_incr = m.get("pre-build-incremental", "").strip()
+    if not pre_incr:
+        raise SystemExit("incremental zip missing pre-build-incremental")
+    return {
+        "datetime": int(m["post-timestamp"]),
+        "version": version,
+        "incremental": [{
+            "filename": name,
+            "os_patch_level": m.get("post-security-patch-level"),
+            "os_sdk_level": int(m["post-sdk-level"]),
+            "ota_property_files": props,
+            "pre_build_incremental": pre_incr,
+            "sha256": sha256(path),
+            "size": os.path.getsize(path),
+            "url": f"https://github.com/{REPO}/releases/download/{tag}/{name}",
+        }],
+    }
+
+
+def prepend_changelog(cpath, device, day, incr, text):
+    if not text or not text.strip():
+        return
+    os.makedirs(os.path.dirname(cpath), exist_ok=True)
+    head, rest = f"# {device} changelog\n", ""
+    if os.path.exists(cpath):
+        with open(cpath) as f:
+            old = f.read()
+        if old.startswith(head):
+            rest = old[len(head):].lstrip("\n")
+        else:
+            rest = old
+    with open(cpath, "w") as f:
+        f.write(f"{head}\n## {day} ({incr})\n\n{text.strip()}\n" + (f"\n{rest}" if rest else ""))
+
+
+def handle_pixelos(inc_path, tag, changelog):
+    name = os.path.basename(inc_path)
+    r = re.match(r"^PixelOS_([a-z0-9]+)-([\d.]+)-\d+(?:-\d+)?-incremental-[^.]+\.zip$", name)
+    if not r:
+        raise SystemExit(f"unexpected PixelOS file name: {name}")
+    device, version = r.groups()
+    m = metadata(inc_path)
+    incr = m["post-build-incremental"]
+    if not tag:
+        tag = f"pixelos-17-{device}-{incr}"
+
+    item = pixelos_entry(inc_path, tag, version, m)
+    new_sha = item["incremental"][0]["sha256"]
+
+    pdir = os.path.join(ROOT, "pixelos")
+    os.makedirs(pdir, exist_ok=True)
+    fpath = os.path.join(pdir, f"{device}.json")
+    existing = []
+    if os.path.exists(fpath):
+        with open(fpath) as f:
+            existing = json.load(f)
+
+    # Keep prior entries so devices that skipped a release chain A -> B -> C.
+    merged = [
+        e for e in existing
+        if not (e.get("incremental") and e["incremental"][0].get("sha256") == new_sha)
+    ]
+    merged.append(item)
+    merged.sort(key=lambda e: int(e["datetime"]))
+    with open(fpath, "w") as f:
+        json.dump(merged, f, indent=2)
+        f.write("\n")
+
+    day = datetime.datetime.fromtimestamp(int(m["post-timestamp"]), datetime.timezone.utc).strftime("%Y-%m-%d")
+    prepend_changelog(os.path.join(ROOT, "changelog", f"pixelos-{device}.md"), f"pixelos {device}", day, incr, changelog)
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("full", help="full ota zip")
+    p.add_argument("full", help="full ota zip (or incremental zip with --pixelos)")
     p.add_argument("--incremental", help="incremental ota zip from the previous build")
     p.add_argument("--recovery", help="lineage-<device>-recovery.tar.md5 for odin")
     p.add_argument("--changelog", help="text prepended to changelog/<device>.md")
+    p.add_argument("--pixelos", action="store_true", help="update pixelos/<device>.json incremental chain")
+    p.add_argument("--tag", help="release tag override for --pixelos")
     a = p.parse_args()
+
+    if a.pixelos:
+        handle_pixelos(a.full, a.tag, a.changelog)
+        return
 
     name = os.path.basename(a.full)
     r = re.match(r"lineage-([\d.]+)-\d+-(\w+)-(\w+)\.zip$", name)

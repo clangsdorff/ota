@@ -19,14 +19,42 @@ jobs:
       - name: Download the ota zips
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download "${{ github.event.release.tag_name }}" -p 'lineage-*.zip' -D zips
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ "$TAG" == pixelos-* ]]; then
+            gh release download "$TAG" -p 'PixelOS_*.zip' -D zips
+          else
+            gh release download "$TAG" -p 'lineage-*.zip' -D zips
+          fi
 
       - name: Update the feed
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
           BODY: ${{ github.event.release.body }}
         run: |
           CHANGELOG=$(printf '%s\n' "$BODY" | tr -d '\r' | sed -n '/^## Changelog$/,$p' | sed '1d')
+          if [[ "$TAG" == pixelos-* ]]; then
+            INC=""
+            for z in zips/*.zip; do
+              if unzip -p "$z" META-INF/com/android/metadata | grep -q '^pre-build-incremental='; then
+                INC="$z"
+                break
+              fi
+            done
+            if [ -z "$INC" ]; then
+              echo "missing PixelOS incremental ota zip" >&2
+              exit 1
+            fi
+            python3 release.py --pixelos --tag "$TAG" "$INC" ${CHANGELOG:+--changelog "$CHANGELOG"}
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A -- 'pixelos/*.json' changelog
+            git diff --cached --quiet && exit 0
+            git commit -m "feed: $TAG"
+            git push origin main
+            exit 0
+          fi
           FULL=""
           INC=""
           for z in zips/*.zip; do
@@ -40,11 +68,11 @@ jobs:
             echo "missing full ota zip" >&2
             exit 1
           fi
-          REC=$(gh release view "${{ github.event.release.tag_name }}" --json assets -q '.assets[].name | select(endswith("-recovery.tar.md5"))' | head -n 1)
+          REC=$(gh release view "$TAG" --json assets -q '.assets[].name | select(endswith("-recovery.tar.md5"))' | head -n 1)
           python3 release.py "$FULL" ${INC:+--incremental "$INC"} ${REC:+--recovery "$REC"} ${CHANGELOG:+--changelog "$CHANGELOG"}
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- '*.json' download changelog $(ls -d a14 a13 2>/dev/null)
           git diff --cached --quiet && exit 0
-          git commit -m "feed: ${{ github.event.release.tag_name }}"
+          git commit -m "feed: $TAG"
           git push origin main
