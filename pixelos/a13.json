@@ -30,5 +30,21 @@
         "url": "https://github.com/clangsdorff/ota/releases/download/pixelos-17-a13-1797868921/PixelOS_a13-17.2-20261221-1602-incremental-1797795413.zip"
       }
     ]
+  },
+  {
+    "datetime": 1797896027,
+    "version": "17.2",
+    "incremental": [
+      {
+        "filename": "PixelOS_a13-17.2-20261221-2333-incremental-1797868921.zip",
+        "os_patch_level": "2026-12-05",
+        "os_sdk_level": 37,
+        "ota_property_files": "metadata:69:451,metadata.pb:588:301",
+        "pre_build_incremental": "1797868921",
+        "sha256": "e5ec85079caeee4112ea210191ee404560319ade5995871e4d94cc0380170948",
+        "size": 39053822,
+        "url": "https://github.com/clangsdorff/ota/releases/download/pixelos-17-a13-1797896027/PixelOS_a13-17.2-20261221-2333-incremental-1797868921.zip"
+      }
+    ]
   }
 ]
