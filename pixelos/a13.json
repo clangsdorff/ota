@@ -11,7 +11,7 @@
         "pre_build_incremental": "1797783870",
         "sha256": "216834cae6f4e698f21b0646a413cd972f4c8a4292ff480b9c299885908563db",
         "size": 63931360,
-        "url": "https://github.com/clangsdorff/ota/releases/download/pixelos-17-a13-1797795413/PixelOS_a13-17.2-20261220-1936-incremental-1797783870.zip"
+        "url": "https://github.com/s5e3830-dev/ota/releases/download/pixelos-17-a13-1797795413/PixelOS_a13-17.2-20261220-1936-incremental-1797783870.zip"
       }
     ]
   },
@@ -27,7 +27,7 @@
         "pre_build_incremental": "1797795413",
         "sha256": "b9bdb80698574504588fb5996bf49ba96a6ce87c9e7a8184781ee371862de2fa",
         "size": 14495792,
-        "url": "https://github.com/clangsdorff/ota/releases/download/pixelos-17-a13-1797868921/PixelOS_a13-17.2-20261221-1602-incremental-1797795413.zip"
+        "url": "https://github.com/s5e3830-dev/ota/releases/download/pixelos-17-a13-1797868921/PixelOS_a13-17.2-20261221-1602-incremental-1797795413.zip"
       }
     ]
   },
@@ -43,7 +43,7 @@
         "pre_build_incremental": "1797868921",
         "sha256": "e5ec85079caeee4112ea210191ee404560319ade5995871e4d94cc0380170948",
         "size": 39053822,
-        "url": "https://github.com/clangsdorff/ota/releases/download/pixelos-17-a13-1797896027/PixelOS_a13-17.2-20261221-2333-incremental-1797868921.zip"
+        "url": "https://github.com/s5e3830-dev/ota/releases/download/pixelos-17-a13-1797896027/PixelOS_a13-17.2-20261221-2333-incremental-1797868921.zip"
       }
     ]
   }
